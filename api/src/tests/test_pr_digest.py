@@ -45,9 +45,21 @@ def run(prs, *, recipient=NOBODY, seq=0, waiting=(), since=SINCE):
 
 
 def test_a_new_pr_triggers():
-    s = run([pr(1, draft=True, review_state="none")])
+    s = run([pr(1, review_state="none")])
     assert [p.id for p in s.new] == [1]
     assert s.trigger is True
+
+
+def test_a_draft_is_in_no_section_and_never_triggers():
+    s = run([pr(1, draft=True, review_state="none"), pr(2, draft=True)])
+    assert (s.new, s.waiting, s.waiting_ids, s.trigger) == ((), (), (), False)
+    # The seq still covers the drafts, so neither comes back as New once marked ready.
+    assert s.seq == 2
+    ready = run([pr(1), pr(2, review_state="none")], seq=s.seq, waiting=())
+    assert ready.new == ()
+    # Marked ready, it waits and triggers a digest from the Waiting side.
+    assert [p.id for p in ready.waiting] == [1]
+    assert ready.trigger is True
 
 
 def test_a_pr_that_entered_waiting_triggers_alone():
@@ -137,12 +149,12 @@ def test_a_finished_pr_is_left_out_beside_the_open_ones(state):
     rows = [
         pr(1, gh_created_at=SINCE - timedelta(days=1)),  # waiting since before
         pr(2, state=state),  # new and already finished
-        pr(3, draft=True, review_state="none"),  # new, an open draft
+        pr(3, draft=True, review_state="none"),  # new, an open draft: left out
         pr(4),  # new, open and ready
         pr(5, state=state, gh_created_at=SINCE - timedelta(days=1)),  # old and finished
     ]
     s = run(rows)
-    assert [p.id for p in s.new] == [3, 4]
+    assert [p.id for p in s.new] == [4]
     assert [p.id for p in s.waiting] == [1]
     assert s.waiting_ids == (1, 4)
     assert (s.trigger, s.seq) == (True, 5)
@@ -233,7 +245,9 @@ def test_new_is_in_creation_order_and_waiting_oldest_ready_first():
 
 def test_tags():
     assert tags_of(pr(1)) == ("waiting for review",)
-    assert tags_of(pr(1, draft=True, review_state="none")) == ("draft",)
+    # A draft is never listed, so it has no tag of its own.
+    assert tags_of(pr(1, draft=True, review_state="none")) == ()
+    assert not hasattr(pr_digest, "TAG_DRAFT")
     # A finished PR is never listed, so it has no tag of its own.
     assert tags_of(pr(1, state="merged", review_state="none")) == ()
     assert tags_of(pr(1, state="closed", draft=True, review_state="approved")) == ()
