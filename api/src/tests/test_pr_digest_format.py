@@ -89,7 +89,7 @@ def test_the_english_copy_is_exact():
     text = render(
         selection(
             new=[
-                pr(12, title="Add login rate limit", draft=True, review_state="none"),
+                pr(12, title="Add login rate limit", review_state="none"),
                 pr(
                     14,
                     title="Fix the cycle close",
@@ -116,7 +116,7 @@ def test_the_english_copy_is_exact():
             "<b>PR digest \N{MIDDLE DOT} 3 new \N{MIDDLE DOT} 2 waiting for review</b>",
             "<b>New</b>",
             '<a href="https://github.com/org/api/pull/12">api#12</a> Add login rate limit'
-            " \N{EM DASH} alice (3h) \N{MIDDLE DOT} draft",
+            " \N{EM DASH} alice (3h)",
             '<a href="https://github.com/org/api/pull/14">api#14</a> Fix the cycle close'
             " \N{EM DASH} bob (&lt;1h)",
             '<a href="https://github.com/org/api/pull/15">api#15</a> Ready one'
@@ -132,7 +132,7 @@ def test_a_section_without_prs_is_left_out():
     only_waiting = render(selection(waiting=[pr(1)]))
     assert "<b>New</b>" not in only_waiting
     assert "<b>Waiting for review</b>" in only_waiting
-    only_new = render(selection(new=[pr(1, draft=True, review_state="none")]))
+    only_new = render(selection(new=[pr(1, review_state="none")]))
     assert only_new.split("\n")[0] == (
         "<b>PR digest \N{MIDDLE DOT} 1 new \N{MIDDLE DOT} 0 waiting for review</b>"
     )

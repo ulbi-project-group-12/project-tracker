@@ -4,7 +4,7 @@ and the budget are inputs.
 ```text
 <b>PR digest · 2 new · 3 waiting for review</b>
 <b>New</b>
-<a href="https://github.com/org/api/pull/12">api#12</a> Add login rate limit — alice (3h) · draft
+<a href="https://github.com/org/api/pull/12">api#12</a> Add login rate limit — alice (3h)
 <a href="https://github.com/org/api/pull/14">api#14</a> Fix the cycle close — bob (<1h)
 <b>Waiting for review</b>
 <a href="https://github.com/org/web/pull/9">web#9</a> Fix sidebar — carol (2d)
@@ -12,8 +12,8 @@ and the budget are inputs.
 ```
 
 The header counts every New PR and every PR waiting for review (a New PR that waits is counted
-there too, and shown only in New). Both sections hold open PRs only (`core.pr_digest.select`
-leaves out merged and closed ones). A section is shown only when it has PRs. New rows carry their
+there too, and shown only in New). Both sections hold open, ready PRs only (`core.pr_digest.select`
+leaves out merged, closed and draft ones). A section is shown only when it has PRs. New rows carry their
 tags (`core.pr_digest.tags_of`); every row its age (`age_label`: New from GitHub's `created_at`,
 Waiting from `ready_at`). At most `SECTION_MAX` rows a section, then `…and N more` as plain text
 with no link (D-15); rows are added, the two sections taking turns, only while the visible text

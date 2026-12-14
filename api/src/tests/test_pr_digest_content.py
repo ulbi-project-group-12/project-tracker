@@ -92,7 +92,9 @@ async def test_tracer_the_digest_lists_new_and_waiting_under_the_leads_rules(
         created_at=msk(11, 12, 11),
     )
     await store_pr(103, title="Bump deps", **BOT, created_at=msk(11, 12, 12))  # C: a bot
-    await store_pr(104, title="Draft idea", **BOB, draft=True, created_at=msk(11, 12, 13))  # D
+    await store_pr(
+        104, title="Draft idea", **BOB, draft=True, created_at=msk(11, 12, 13)
+    )  # D: a draft, left out
     # F and G: opened before the subscription began (first stored now), reviewed already.
     await store_pr(106, title="Approved change", **ALICE, created_at=msk(10, 10))
     await set_review_state(REPO, 106, "approved")
@@ -121,14 +123,13 @@ async def test_tracer_the_digest_lists_new_and_waiting_under_the_leads_rules(
     (msg,) = send_messages(api, LEAD_CHAT)
     assert msg["parse_mode"] == "HTML"
     assert msg["text"].split("\n") == [
-        "<b>PR digest \N{MIDDLE DOT} 2 new \N{MIDDLE DOT} 2 waiting for review</b>",
+        "<b>PR digest \N{MIDDLE DOT} 1 new \N{MIDDLE DOT} 2 waiting for review</b>",
         "<b>New</b>",
         _row(101, "Alpha change", "alice", "&lt;1h", "waiting for review"),
-        _row(104, "Draft idea", "bob", "&lt;1h", "draft"),
         "<b>Waiting for review</b>",
         _row(105, "Old waiting change", "carol", "2d"),
     ]
-    gone_titles = ("Lead change", "Bump deps", "Approved change", "Needs rework")
+    gone_titles = ("Lead change", "Bump deps", "Draft idea", "Approved change", "Needs rework")
     for gone in (*gone_titles, "Quick fix", "Wrong branch", "merged", "closed"):
         assert gone not in msg["text"]
     assert [r.status for r in await outbound_rows()] == ["sent"]

@@ -1,5 +1,9 @@
 # SkuTickr Changelog
 
+## Unreleased — The PR digest skips drafts (no migration; MCP unchanged)
+
+- **No drafts in the digest:** a draft PR is in no section of the lead's hourly PR digest and never triggers one alone (it used to be listed under New tagged `draft`). Once its author marks it ready it shows under **Waiting for review** and triggers the next digest like any PR that started waiting. ADR 0030 amended.
+
 ## Unreleased — One progress bar for the whole project (no migration; MCP unchanged in count)
 
 - **Project progress card** at the top of `/roadmap`: one bar over every ticket of the project, in any phase or none, split into **Done** (DONE), **In progress** (IN_PROGRESS + IN_REVIEW) and **Not started** (IDEA, BACKLOG, TODO, BLOCKED), each with its count and percent (whole percents that add up to 100). WONTFIX is out of the total and named under the bar; hovering a group lists its statuses.

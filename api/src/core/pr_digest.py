@@ -5,7 +5,7 @@ A digest lists only PRs that are open when it is built: a merged or closed PR is
 is in no section, so one opened and merged (or closed) between two digests is never listed and
 never triggers one.
 
-A digest has two sections. **New**: the open PRs the store got since the subscription's
+A digest has two sections. **New**: the open, ready PRs the store got since the subscription's
 committed state (`id` above `committed_seq`, the store's AUTOINCREMENT id, so a delivery
 processed after the last digest is never missed) that GitHub says were opened at or after the
 subscription's `since` (so a deploy, or an old PR first seen now, floods nothing). **Waiting for review**: the
@@ -20,8 +20,11 @@ missed; review WR-03). A PR in New is not repeated in Waiting.
 
 Both sections leave out the recipient's own PRs (`is_own`: by the bound numeric GitHub id, else
 the login ignoring case, the `github_service.review_requests_for` rule; a lead with neither
-excludes nothing) and bot authors (D-14; `INCLUDE_BOTS` brings them back). Drafts are New and
-tagged `draft`; a New PR that also waits is tagged `waiting for review` (`tags_of`). New is
+excludes nothing) and bot authors (D-14; `INCLUDE_BOTS` brings them back). Drafts are in no
+section (amended 2026-12-14 at the lead's request: a draft is not ready to look at); `seq` still
+covers a draft, so it never comes back as New, and once marked ready it is listed in Waiting and
+triggers a digest like any PR that started waiting. A New PR that also waits is tagged
+`waiting for review` (`tags_of`). New is
 ordered by GitHub's `created_at`, Waiting oldest first by `ready_at` (opened or last marked
 ready); ages are `age_label`.
 
@@ -49,7 +52,6 @@ _REPO_RE = re.compile(r"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$")
 # sections, so a bot never triggers a digest alone. Set True to bring them back.
 INCLUDE_BOTS = False
 
-TAG_DRAFT = "draft"
 TAG_WAITING = "waiting for review"
 
 _HOUR = 3600
@@ -151,13 +153,8 @@ def waiting_since(pr: PrRow) -> datetime:
 
 
 def tags_of(pr: PrRow) -> tuple[str, ...]:
-    """A New row's tags: `draft`, `waiting for review` (New rows are open PRs only)."""
-    tags: list[str] = []
-    if pr.draft and is_open(pr):
-        tags.append(TAG_DRAFT)
-    if is_waiting(pr):
-        tags.append(TAG_WAITING)
-    return tuple(tags)
+    """A New row's tags: `waiting for review` (New rows are open, ready PRs only)."""
+    return (TAG_WAITING,) if is_waiting(pr) else ()
 
 
 def select(
@@ -176,7 +173,7 @@ def select(
             (
                 p
                 for p in visible
-                if is_open(p) and p.id > committed_seq and p.gh_created_at >= since
+                if is_open(p) and not p.draft and p.id > committed_seq and p.gh_created_at >= since
             ),
             key=lambda p: (p.gh_created_at, p.id),
         )
